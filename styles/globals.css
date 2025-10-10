@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -117,27 +117,9 @@
 
 @layer base {
   * {
-    /* Removed invalid border-input class that was causing errors */
-    @apply border-border;
+    @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
-    /* Slightly increased font size for better readability */
-    font-size: 16px;
-    line-height: 1.6;
-  }
-  /* Improved typography for text elements only, not affecting icons */
-  p,
-  li,
-  td,
-  th,
-  label,
-  span {
-    font-size: 1.0625rem; /* 17px */
-    line-height: 1.6;
-  }
-  /* Slightly increased base font size for better readability */
-  html {
-    font-size: 17px;
   }
 }
