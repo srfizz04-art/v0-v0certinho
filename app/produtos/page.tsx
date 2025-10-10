@@ -1,17 +1,10 @@
-"use client"
-
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { ProductCard } from "@/components/product-card"
-import { useEffect, useState } from "react"
-import { getProducts, type Product } from "@/lib/mock-data"
+import { getProducts } from "@/lib/db"
 
-export default function ProdutosPage() {
-  const [products, setProducts] = useState<Product[]>([])
-
-  useEffect(() => {
-    setProducts(getProducts())
-  }, [])
+export default async function ProdutosPage() {
+  const products = await getProducts()
 
   return (
     <div className="flex min-h-screen flex-col">

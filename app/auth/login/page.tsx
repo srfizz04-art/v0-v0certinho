@@ -10,31 +10,47 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
+import { createClient } from "@/lib/supabase/client"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError(null)
 
-    setTimeout(() => {
-      if (email === "admin@caixinha.com" && password === "admin123") {
-        // Admin login
-        localStorage.setItem("userType", "admin")
-        localStorage.setItem("userEmail", email)
-        router.push("/admin")
-      } else {
-        // Regular user login
-        localStorage.setItem("userType", "user")
-        localStorage.setItem("userEmail", email)
-        router.push("/conta")
+    const supabase = createClient()
+
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInError) throw signInError
+
+      if (data.user) {
+        // Check if user is admin
+        const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", data.user.id).single()
+
+        if (profile?.is_admin) {
+          router.push("/admin")
+        } else {
+          router.push("/conta")
+        }
+        router.refresh()
       }
+    } catch (error) {
+      console.error("[v0] Login error:", error)
+      setError(error instanceof Error ? error.message : "Erro ao fazer login")
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
   return (
@@ -75,6 +91,7 @@ export default function LoginPage() {
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </div>
+                  {error && <p className="text-sm text-destructive">{error}</p>}
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Entrando..." : "Entrar"}
                   </Button>

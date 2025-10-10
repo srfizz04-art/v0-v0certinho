@@ -79,10 +79,8 @@ export default function HomePage() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
               <div className="space-y-4 order-2 md:order-1">
-                <h2 className="text-2xl md:text-4xl font-bold text-balance leading-tight">
-                  Não sabe qual o presente ideal?
-                </h2>
-                <p className="text-base md:text-lg text-foreground/80 text-pretty leading-relaxed">
+                <h2 className="text-2xl md:text-4xl font-bold leading-tight">Não sabe qual o presente ideal?</h2>
+                <p className="text-base md:text-lg text-foreground/80 leading-relaxed">
                   Descubra a caixinha ideal para seu filho.
                 </p>
                 <Button
@@ -113,10 +111,10 @@ export default function HomePage() {
               <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-5 py-2.5 text-sm font-semibold text-primary shadow-sm border border-primary/20">
                 <Sparkles className="h-4 w-4" />✨ Entrega Grátis em Todo Brasil
               </div>
-              <h1 className="text-5xl md:text-7xl font-bold text-balance leading-[1.1] tracking-tight">
+              <h1 className="text-5xl md:text-7xl font-bold leading-[1.1] tracking-tight">
                 Alegria e Aprendizado em Cada Caixinha
               </h1>
-              <p className="text-xl md:text-2xl text-foreground/80 text-pretty max-w-2xl mx-auto leading-relaxed">
+              <p className="text-xl md:text-2xl text-foreground/80 max-w-2xl mx-auto leading-relaxed">
                 Surpreenda seu pequeno com caixas temáticas repletas de brinquedos educativos, atividades criativas e
                 muito amor.
               </p>
@@ -154,7 +152,7 @@ export default function HomePage() {
                   <Gift className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-semibold">Temas Variados</h3>
-                <p className="text-muted-foreground text-pretty">
+                <p className="text-muted-foreground leading-relaxed">
                   Dinossauros, fazenda, espaço, princesas e muito mais para despertar a imaginação.
                 </p>
               </div>
@@ -163,7 +161,7 @@ export default function HomePage() {
                   <Heart className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-semibold">Feito com Carinho</h3>
-                <p className="text-muted-foreground text-pretty">
+                <p className="text-muted-foreground leading-relaxed">
                   Cada caixa é cuidadosamente preparada pensando no desenvolvimento da criança.
                 </p>
               </div>
@@ -172,7 +170,7 @@ export default function HomePage() {
                   <Star className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-semibold">Assinatura Mensal</h3>
-                <p className="text-muted-foreground text-pretty">
+                <p className="text-muted-foreground leading-relaxed">
                   Receba uma surpresa especial todo mês na porta da sua casa.
                 </p>
               </div>
@@ -184,8 +182,8 @@ export default function HomePage() {
         <section className="py-16 md:py-24 bg-muted/50">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-balance">Nossas Caixinhas</h2>
-              <p className="text-lg text-muted-foreground text-pretty max-w-2xl mx-auto">
+              <h2 className="text-3xl md:text-4xl font-bold">Nossas Caixinhas</h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
                 Escolha entre diversos temas encantadores ou assine para receber surpresas mensais.
               </p>
             </div>
@@ -226,10 +224,10 @@ export default function HomePage() {
                 />
               </div>
               <div className="space-y-4">
-                <h2 className="text-2xl md:text-4xl font-bold text-balance leading-tight">
+                <h2 className="text-2xl md:text-4xl font-bold leading-tight">
                   Deseja receber uma Caixinha de Dengo todo mês?
                 </h2>
-                <p className="text-base md:text-lg text-foreground/80 text-pretty leading-relaxed">
+                <p className="text-base md:text-lg text-foreground/80 leading-relaxed">
                   Aqui, podemos facilitar isso para sua criança!
                 </p>
                 <Button
@@ -248,8 +246,8 @@ export default function HomePage() {
         <section className="py-16 md:py-24">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-3xl text-center space-y-6 rounded-2xl bg-gradient-to-br from-secondary/15 via-accent/10 to-primary/15 p-8 md:p-12 border border-primary/20">
-              <h2 className="text-3xl md:text-4xl font-bold text-balance">Não sabe qual escolher?</h2>
-              <p className="text-lg text-muted-foreground text-pretty">
+              <h2 className="text-3xl md:text-4xl font-bold">Não sabe qual escolher?</h2>
+              <p className="text-lg text-muted-foreground leading-relaxed">
                 Faça nosso quiz personalizado e descubra a caixinha perfeita para o seu filho!
               </p>
               <Button size="lg" className="bg-primary hover:bg-primary/90" asChild>

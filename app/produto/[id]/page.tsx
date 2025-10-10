@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { Package, Truck, Shield } from "@/lib/icons"
-import { mockProducts } from "@/lib/mock-data"
+import { getProductById } from "@/lib/db"
 import Link from "next/link"
 
 export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
-  const product = mockProducts.find((p) => p.id === id)
+  const product = await getProductById(id)
 
   if (!product) {
     notFound()
@@ -27,14 +27,14 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
             <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
               <Image
-                src={product.imageUrl || "/placeholder.svg"}
+                src={product.image_url || "/placeholder.svg"}
                 alt={product.name}
                 fill
                 unoptimized
                 className="object-cover"
                 priority
               />
-              {product.isSubscription && (
+              {product.is_subscription && (
                 <Badge className="absolute top-4 right-4 bg-secondary text-secondary-foreground">Assinatura</Badge>
               )}
             </div>
@@ -44,11 +44,11 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
                 <h1 className="text-3xl md:text-4xl font-bold text-balance mb-2">{product.name}</h1>
                 <div className="flex gap-2 flex-wrap mb-4">
                   <Badge variant="outline">{product.theme}</Badge>
-                  <Badge variant="outline">{product.ageRange}</Badge>
+                  <Badge variant="outline">{product.age_range}</Badge>
                 </div>
                 <p className="text-3xl font-bold text-primary">
                   R$ {product.price.toFixed(2).replace(".", ",")}
-                  {product.isSubscription && <span className="text-lg font-normal text-muted-foreground">/mês</span>}
+                  {product.is_subscription && <span className="text-lg font-normal text-muted-foreground">/mês</span>}
                 </p>
               </div>
 
@@ -56,7 +56,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
 
               <div className="space-y-3">
                 <Button size="lg" className="w-full">
-                  {product.isSubscription ? "Assinar Agora" : "Adicionar ao Carrinho"}
+                  {product.is_subscription ? "Assinar Agora" : "Adicionar ao Carrinho"}
                 </Button>
                 <Button size="lg" variant="outline" className="w-full bg-transparent" asChild>
                   <Link href="/quiz">Fazer Quiz para Recomendação</Link>
@@ -105,7 +105,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
                     desenvolvimento, criatividade e diversão das crianças. Nossos produtos são selecionados por
                     especialistas em desenvolvimento infantil.
                   </p>
-                  {product.isSubscription && (
+                  {product.is_subscription && (
                     <div className="mt-4 p-4 bg-muted rounded-lg">
                       <p className="font-medium mb-2">Como funciona a assinatura:</p>
                       <ul className="space-y-1 text-sm text-muted-foreground">

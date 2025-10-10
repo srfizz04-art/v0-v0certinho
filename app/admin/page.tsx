@@ -1,66 +1,107 @@
-"use client"
-
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Package, ShoppingCart, Users, TrendingUp, DollarSign } from "@/lib/icons"
-import { useEffect, useState } from "react"
-import { getProducts } from "@/lib/mock-data"
 
-export default function AdminPage() {
-  const [isAuthorized, setIsAuthorized] = useState(false)
-  const [stats, setStats] = useState({
-    productsCount: 0,
-    ordersCount: 42,
-    usersCount: 128,
-    monthlyRevenue: 15847.5,
-  })
+export default async function AdminPage() {
+  const supabase = await createClient()
 
-  useEffect(() => {
-    // Check if user is admin
-    const userType = localStorage.getItem("userType")
-    if (userType !== "admin") {
-      window.location.href = "/auth/login"
-      return
-    }
-    setIsAuthorized(true)
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-    const products = getProducts()
-    setStats((prev) => ({ ...prev, productsCount: products.length }))
-  }, [])
-
-  if (!isAuthorized) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">Verificando permissões...</p>
-      </div>
-    )
+  if (!user) {
+    redirect("/auth/login")
   }
 
-  const salesData = [
-    { month: "Jan", value: 12500 },
-    { month: "Fev", value: 14200 },
-    { month: "Mar", value: 13800 },
-    { month: "Abr", value: 15100 },
-    { month: "Mai", value: 16400 },
-    { month: "Jun", value: 15847 },
-  ]
+  const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", user.id).single()
 
-  const topProducts = [
-    { name: "Caixinha Dinossauros", sales: 45 },
-    { name: "Caixinha Espaço", sales: 38 },
-    { name: "Caixinha Princesas", sales: 32 },
-    { name: "Caixinha Super-Heróis", sales: 28 },
-  ]
+  if (!profile?.is_admin) {
+    redirect("/")
+  }
 
-  const recentOrders = [
-    { id: "#1234", customer: "Maria Silva", value: 89.9, status: "Entregue" },
-    { id: "#1235", customer: "João Santos", value: 79.9, status: "Em trânsito" },
-    { id: "#1236", customer: "Ana Costa", value: 89.9, status: "Processando" },
-    { id: "#1237", customer: "Pedro Lima", value: 84.9, status: "Entregue" },
-  ]
+  const { data: products, count: productsCount } = await supabase.from("products").select("*", { count: "exact" })
+
+  const { data: orders, count: ordersCount } = await supabase.from("orders").select("*", { count: "exact" })
+
+  const { data: users, count: usersCount } = await supabase.from("profiles").select("*", { count: "exact" })
+
+  const thirtyDaysAgo = new Date()
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+
+  const { data: recentOrders } = await supabase
+    .from("orders")
+    .select("total_amount")
+    .gte("created_at", thirtyDaysAgo.toISOString())
+
+  const monthlyRevenue = recentOrders?.reduce((sum, order) => sum + order.total_amount, 0) || 0
+
+  const salesData = []
+  for (let i = 5; i >= 0; i--) {
+    const date = new Date()
+    date.setMonth(date.getMonth() - i)
+    const startOfMonth = new Date(date.getFullYear(), date.getMonth(), 1)
+    const endOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0)
+
+    const { data: monthOrders } = await supabase
+      .from("orders")
+      .select("total_amount")
+      .gte("created_at", startOfMonth.toISOString())
+      .lte("created_at", endOfMonth.toISOString())
+
+    const monthTotal = monthOrders?.reduce((sum, order) => sum + order.total_amount, 0) || 0
+
+    salesData.push({
+      month: date.toLocaleDateString("pt-BR", { month: "short" }),
+      value: monthTotal,
+    })
+  }
+
+  const { data: topProductsData } = await supabase
+    .from("order_items")
+    .select("product_id, quantity, products(name)")
+    .limit(100)
+
+  const productSales = topProductsData?.reduce(
+    (acc, item) => {
+      const productName = item.products?.name || "Produto Desconhecido"
+      if (!acc[productName]) {
+        acc[productName] = 0
+      }
+      acc[productName] += item.quantity
+      return acc
+    },
+    {} as Record<string, number>,
+  )
+
+  const topProducts = Object.entries(productSales || {})
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 4)
+    .map(([name, sales]) => ({ name, sales }))
+
+  const { data: recentOrdersList } = await supabase
+    .from("orders")
+    .select("id, total_amount, status, profiles(full_name)")
+    .order("created_at", { ascending: false })
+    .limit(4)
+
+  const recentOrdersFormatted = recentOrdersList?.map((order) => ({
+    id: `#${order.id.slice(0, 4)}`,
+    customer: order.profiles?.full_name || "Cliente",
+    value: order.total_amount,
+    status:
+      order.status === "delivered"
+        ? "Entregue"
+        : order.status === "shipped"
+          ? "Em trânsito"
+          : order.status === "processing"
+            ? "Processando"
+            : "Pendente",
+  }))
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -85,7 +126,7 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.productsCount}</div>
+                  <div className="text-3xl font-bold">{productsCount || 0}</div>
                   <p className="text-xs text-muted-foreground mt-2">Produtos ativos</p>
                 </CardContent>
               </Card>
@@ -100,8 +141,8 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.ordersCount}</div>
-                  <p className="text-xs text-green-600 mt-2">+12% vs mês anterior</p>
+                  <div className="text-3xl font-bold">{ordersCount || 0}</div>
+                  <p className="text-xs text-muted-foreground mt-2">Total de pedidos</p>
                 </CardContent>
               </Card>
 
@@ -115,8 +156,8 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.usersCount}</div>
-                  <p className="text-xs text-green-600 mt-2">+8% vs mês anterior</p>
+                  <div className="text-3xl font-bold">{usersCount || 0}</div>
+                  <p className="text-xs text-muted-foreground mt-2">Usuários cadastrados</p>
                 </CardContent>
               </Card>
 
@@ -125,13 +166,13 @@ export default function AdminPage() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Receita (30d)</CardTitle>
                     <div className="h-10 w-10 rounded-full bg-green-500/10 flex items-center justify-center">
-                      <DollarSign className="h-5 w-5 text-green-600" />
+                      <DollarSign className="h-6 w-6 text-green-600" />
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">R$ {stats.monthlyRevenue.toFixed(2).replace(".", ",")}</div>
-                  <p className="text-xs text-green-600 mt-2">+15% vs mês anterior</p>
+                  <div className="text-3xl font-bold">R$ {monthlyRevenue.toFixed(2).replace(".", ",")}</div>
+                  <p className="text-xs text-muted-foreground mt-2">Últimos 30 dias</p>
                 </CardContent>
               </Card>
             </div>
@@ -148,17 +189,19 @@ export default function AdminPage() {
                   <div className="space-y-3">
                     {salesData.map((item, index) => (
                       <div key={index} className="flex items-center gap-4">
-                        <div className="w-12 text-sm font-medium text-muted-foreground">{item.month}</div>
+                        <div className="w-12 text-sm font-medium text-muted-foreground capitalize">{item.month}</div>
                         <div className="flex-1">
                           <div className="h-8 bg-muted rounded-md overflow-hidden">
                             <div
                               className="h-full bg-gradient-to-r from-primary to-secondary transition-all"
-                              style={{ width: `${(item.value / 20000) * 100}%` }}
+                              style={{
+                                width: `${Math.max((item.value / Math.max(...salesData.map((d) => d.value), 1)) * 100, 2)}%`,
+                              }}
                             />
                           </div>
                         </div>
                         <div className="w-24 text-sm font-semibold text-right">
-                          R$ {item.value.toLocaleString("pt-BR")}
+                          R$ {item.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                         </div>
                       </div>
                     ))}
@@ -175,23 +218,29 @@ export default function AdminPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {topProducts.map((product, index) => (
-                      <div key={index} className="flex items-center gap-4">
-                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium">{product.name}</p>
-                          <div className="mt-1 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-accent to-primary"
-                              style={{ width: `${(product.sales / 50) * 100}%` }}
-                            />
+                    {topProducts.length > 0 ? (
+                      topProducts.map((product, index) => (
+                        <div key={index} className="flex items-center gap-4">
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                            {index + 1}
                           </div>
+                          <div className="flex-1">
+                            <p className="font-medium">{product.name}</p>
+                            <div className="mt-1 h-2 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-r from-accent to-primary"
+                                style={{
+                                  width: `${(product.sales / Math.max(...topProducts.map((p) => p.sales), 1)) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="text-sm font-semibold">{product.sales} vendas</div>
                         </div>
-                        <div className="text-sm font-semibold">{product.sales} vendas</div>
-                      </div>
-                    ))}
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground text-center py-4">Nenhuma venda registrada ainda</p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -205,40 +254,44 @@ export default function AdminPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-3 px-4 font-semibold text-sm">Pedido</th>
-                        <th className="text-left py-3 px-4 font-semibold text-sm">Cliente</th>
-                        <th className="text-left py-3 px-4 font-semibold text-sm">Valor</th>
-                        <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentOrders.map((order, index) => (
-                        <tr key={index} className="border-b last:border-0 hover:bg-muted/50">
-                          <td className="py-3 px-4 font-medium">{order.id}</td>
-                          <td className="py-3 px-4">{order.customer}</td>
-                          <td className="py-3 px-4">R$ {order.value.toFixed(2).replace(".", ",")}</td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                order.status === "Entregue"
-                                  ? "bg-green-100 text-green-800"
-                                  : order.status === "Em trânsito"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : "bg-yellow-100 text-yellow-800"
-                              }`}
-                            >
-                              {order.status}
-                            </span>
-                          </td>
+                {recentOrdersFormatted && recentOrdersFormatted.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b">
+                          <th className="text-left py-3 px-4 font-semibold text-sm">Pedido</th>
+                          <th className="text-left py-3 px-4 font-semibold text-sm">Cliente</th>
+                          <th className="text-left py-3 px-4 font-semibold text-sm">Valor</th>
+                          <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {recentOrdersFormatted.map((order, index) => (
+                          <tr key={index} className="border-b last:border-0 hover:bg-muted/50">
+                            <td className="py-3 px-4 font-medium">{order.id}</td>
+                            <td className="py-3 px-4">{order.customer}</td>
+                            <td className="py-3 px-4">R$ {order.value.toFixed(2).replace(".", ",")}</td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                  order.status === "Entregue"
+                                    ? "bg-green-100 text-green-800"
+                                    : order.status === "Em trânsito"
+                                      ? "bg-blue-100 text-blue-800"
+                                      : "bg-yellow-100 text-yellow-800"
+                                }`}
+                              >
+                                {order.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">Nenhum pedido registrado ainda</p>
+                )}
               </CardContent>
             </Card>
 
