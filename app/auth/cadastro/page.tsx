@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -10,61 +11,46 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
-import { registerUser, setCurrentUser } from "@/lib/local-storage"
-import { useToast } from "@/hooks/use-toast"
 
 export default function CadastroPage() {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [repeatPassword, setRepeatPassword] = useState("")
+  const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
-  const { toast } = useToast()
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
+    const supabase = createClient()
     setIsLoading(true)
+    setError(null)
 
     if (password !== repeatPassword) {
-      toast({
-        title: "Erro no cadastro",
-        description: "As senhas não coincidem. Tente novamente.",
-        variant: "destructive",
-      })
+      setError("As senhas não coincidem")
       setIsLoading(false)
       return
     }
 
-    if (password.length < 6) {
-      toast({
-        title: "Erro no cadastro",
-        description: "A senha deve ter pelo menos 6 caracteres.",
-        variant: "destructive",
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/conta`,
+          data: {
+            full_name: fullName,
+          },
+        },
       })
+      if (error) throw error
+      router.push("/auth/cadastro-sucesso")
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Ocorreu um erro ao criar a conta")
+    } finally {
       setIsLoading(false)
-      return
     }
-
-    const user = registerUser(email, password, fullName)
-
-    if (user) {
-      setCurrentUser(user)
-      localStorage.setItem("userType", "user")
-      toast({
-        title: "Conta criada com sucesso!",
-        description: "Bem-vindo à Caixinha de Dengo!",
-      })
-      router.push("/conta")
-    } else {
-      toast({
-        title: "Erro no cadastro",
-        description: "Este email já está cadastrado. Tente fazer login.",
-        variant: "destructive",
-      })
-    }
-
-    setIsLoading(false)
   }
 
   return (
@@ -111,7 +97,6 @@ export default function CadastroPage() {
                     <Input
                       id="password"
                       type="password"
-                      placeholder="Mínimo 6 caracteres"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -127,6 +112,7 @@ export default function CadastroPage() {
                       onChange={(e) => setRepeatPassword(e.target.value)}
                     />
                   </div>
+                  {error && <p className="text-sm text-destructive">{error}</p>}
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Criando conta..." : "Criar Conta"}
                   </Button>

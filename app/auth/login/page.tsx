@@ -10,46 +10,31 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
-import { loginUser, setCurrentUser } from "@/lib/local-storage"
-import { useToast } from "@/hooks/use-toast"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
-  const { toast } = useToast()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
-    const user = loginUser(email, password)
-
-    if (user) {
-      setCurrentUser(user)
-      toast({
-        title: "Login realizado com sucesso!",
-        description: `Bem-vindo de volta, ${user.full_name}!`,
-      })
-
-      // Check if admin
-      if (email === "admin@caixinha.com") {
+    setTimeout(() => {
+      if (email === "admin@caixinha.com" && password === "admin123") {
+        // Admin login
         localStorage.setItem("userType", "admin")
+        localStorage.setItem("userEmail", email)
         router.push("/admin")
       } else {
+        // Regular user login
         localStorage.setItem("userType", "user")
+        localStorage.setItem("userEmail", email)
         router.push("/conta")
       }
-    } else {
-      toast({
-        title: "Erro ao fazer login",
-        description: "Email ou senha incorretos. Tente novamente.",
-        variant: "destructive",
-      })
-    }
-
-    setIsLoading(false)
+      setIsLoading(false)
+    }, 1000)
   }
 
   return (
