@@ -9,19 +9,19 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { clearCart, type CartItem } from "@/lib/cart"
-import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
 
 interface CheckoutFormProps {
-  cartItems: CartItem[]
+  userId: string
+  cartItems: any[]
   total: number
   userEmail: string
 }
 
-export function CheckoutForm({ cartItems, total, userEmail }: CheckoutFormProps) {
+export function CheckoutForm({ userId, cartItems, total, userEmail }: CheckoutFormProps) {
   const router = useRouter()
-  const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -35,42 +35,49 @@ export function CheckoutForm({ cartItems, total, userEmail }: CheckoutFormProps)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError(null)
+
+    const supabase = createClient()
 
     try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: cartItems.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-          total,
-        }),
-      })
+      const shippingAddress = `${formData.address}, ${formData.city} - ${formData.state}, CEP: ${formData.zipCode}`
 
-      if (!response.ok) {
-        throw new Error("Erro ao criar pedido")
-      }
+      // Create order
+      const { data: order, error: orderError } = await supabase
+        .from("orders")
+        .insert({
+          user_id: userId,
+          total_amount: total,
+          status: "pending",
+          shipping_address: shippingAddress,
+        })
+        .select()
+        .single()
 
-      const data = await response.json()
+      if (orderError) throw orderError
 
-      clearCart()
+      // Create order items
+      const orderItems = cartItems.map((item) => ({
+        order_id: order.id,
+        product_id: item.product_id,
+        quantity: item.quantity,
+        price: item.products.price,
+      }))
 
-      toast({
-        title: "Pedido realizado com sucesso!",
-        description: "Você receberá um email com os detalhes do pedido",
-      })
+      const { error: itemsError } = await supabase.from("order_items").insert(orderItems)
 
-      router.push(`/pedido/${data.order.id}/sucesso`)
+      if (itemsError) throw itemsError
+
+      // Clear cart
+      const { error: clearError } = await supabase.from("cart").delete().eq("user_id", userId)
+
+      if (clearError) throw clearError
+
+      // Redirect to success page
+      router.push(`/pedido/${order.id}/sucesso`)
     } catch (error) {
-      console.error("Error creating order:", error)
-      toast({
-        title: "Erro ao processar pedido",
-        description: "Tente novamente",
-        variant: "destructive",
-      })
+      console.error("[v0] Error creating order:", error)
+      setError("Erro ao processar pedido. Tente novamente.")
     } finally {
       setIsLoading(false)
     }
@@ -159,6 +166,8 @@ export function CheckoutForm({ cartItems, total, userEmail }: CheckoutFormProps)
           </div>
         </CardContent>
       </Card>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
         {isLoading ? "Processando..." : "Confirmar Pedido"}

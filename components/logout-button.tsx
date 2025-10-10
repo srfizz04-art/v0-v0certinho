@@ -1,32 +1,18 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { LogOut } from "@/lib/icons"
-import { useAuth } from "@/lib/auth-context"
-import { useToast } from "@/hooks/use-toast"
 
 export function LogoutButton() {
   const router = useRouter()
-  const { logout } = useAuth()
-  const { toast } = useToast()
 
   const handleLogout = async () => {
-    try {
-      await logout()
-      toast({
-        title: "Logout realizado",
-        description: "Você saiu da sua conta",
-      })
-      router.push("/")
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: "Erro ao sair",
-        description: "Tente novamente",
-        variant: "destructive",
-      })
-    }
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push("/")
+    router.refresh()
   }
 
   return (
