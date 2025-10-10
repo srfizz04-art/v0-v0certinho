@@ -73,22 +73,7 @@
 }
 
 @theme inline {
-  /* Aumentando tamanhos de fonte base */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-
-  /* Aumentando tamanhos de fonte */
-  --font-size-xs: 0.875rem; /* 14px */
-  --font-size-sm: 1rem; /* 16px */
-  --font-size-base: 1.125rem; /* 18px */
-  --font-size-lg: 1.25rem; /* 20px */
-  --font-size-xl: 1.5rem; /* 24px */
-  --font-size-2xl: 1.875rem; /* 30px */
-  --font-size-3xl: 2.25rem; /* 36px */
-  --font-size-4xl: 3rem; /* 48px */
-  --font-size-5xl: 3.75rem; /* 60px */
-
-  --default-font-family: var(--font-sans);
+  --default-font-family: var(--font-geist-sans);
   --default-font-feature-settings: normal;
   --default-font-variation-settings: normal;
   --default-transition-duration: 150ms;
@@ -141,40 +126,16 @@ body {
   color: hsl(var(--color-foreground));
   font-feature-settings: var(--default-font-feature-settings);
   font-variation-settings: var(--default-font-variation-settings);
-  /* Aumentando tamanho base da fonte */
-  font-size: 1.125rem; /* 18px */
-  line-height: 1.6;
 }
 
-/* Ajustando tamanhos de heading */
-h1 {
-  font-size: 3rem; /* 48px */
-  line-height: 1.2;
-}
-
-h2 {
-  font-size: 2.25rem; /* 36px */
-  line-height: 1.3;
-}
-
-h3 {
-  font-size: 1.875rem; /* 30px */
-  line-height: 1.4;
-}
-
-h4 {
-  font-size: 1.5rem; /* 24px */
-  line-height: 1.4;
-}
-
-p {
-  font-size: 1.125rem; /* 18px */
-  line-height: 1.6;
+/* Aumentando apenas o tamanho base da fonte em 10% */
+html {
+  font-size: 17.6px; /* 16px * 1.1 = 17.6px */
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
