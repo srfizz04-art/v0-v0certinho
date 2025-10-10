@@ -118,7 +118,7 @@
 @layer base {
   * {
     /* Removed invalid border-input class that was causing errors */
-    @apply outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
@@ -135,5 +135,9 @@
   span {
     font-size: 1.0625rem; /* 17px */
     line-height: 1.6;
+  }
+  /* Slightly increased base font size for better readability */
+  html {
+    font-size: 17px;
   }
 }
