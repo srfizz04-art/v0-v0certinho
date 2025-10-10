@@ -1,20 +1,14 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-
-interface User {
-  id: string
-  email: string
-  name: string
-  isAdmin: boolean
-}
+import { authDB, type User } from "./local-db"
 
 interface AuthContextType {
   user: User | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
-  refreshUser: () => Promise<void>
+  refreshUser: () => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -23,20 +17,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const refreshUser = async () => {
-    try {
-      const response = await fetch("/api/auth/me")
-      if (response.ok) {
-        const data = await response.json()
-        setUser(data.user)
-      } else {
-        setUser(null)
-      }
-    } catch (error) {
-      setUser(null)
-    } finally {
-      setIsLoading(false)
-    }
+  const refreshUser = () => {
+    const currentUser = authDB.getCurrentUser()
+    setUser(currentUser)
+    setIsLoading(false)
   }
 
   useEffect(() => {
@@ -44,22 +28,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (email: string, password: string) => {
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    })
+    const loggedUser = authDB.login(email, password)
 
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || "Erro ao fazer login")
+    if (!loggedUser) {
+      throw new Error("Email ou senha inválidos")
     }
 
-    await refreshUser()
+    authDB.setCurrentUser(loggedUser.id)
+    setUser(loggedUser)
   }
 
   const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" })
+    authDB.logout()
     setUser(null)
   }
 

@@ -1,28 +1,11 @@
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { ProductCard } from "@/components/product-card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import Image from "next/image"
 import { Sparkles, Gift, Heart, Star } from "@/lib/icons"
-import { prisma } from "@/lib/prisma"
 
-async function getProducts() {
-  try {
-    const products = await prisma.product.findMany({
-      take: 6,
-      orderBy: { createdAt: "desc" },
-    })
-    return products
-  } catch (error) {
-    console.error("Error fetching products:", error)
-    return []
-  }
-}
-
-export default async function HomePage() {
-  const products = await getProducts()
-
+export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -143,30 +126,9 @@ export default async function HomePage() {
               </p>
             </div>
 
-            {products.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    id={product.id}
-                    name={product.name}
-                    description={product.description}
-                    price={product.price}
-                    imageUrl={product.imageUrl}
-                    theme={product.theme}
-                    ageRange={product.ageRange}
-                    isSubscription={product.isSubscription}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Nenhum produto disponível no momento.</p>
-              </div>
-            )}
-
-            <div className="text-center mt-12">
-              <Button size="lg" variant="outline" asChild>
+            <div className="text-center py-12">
+              <p className="text-muted-foreground mb-6">Veja todos os nossos produtos disponíveis</p>
+              <Button size="lg" variant="default" asChild>
                 <Link href="/produtos">Ver Todos os Produtos</Link>
               </Button>
             </div>

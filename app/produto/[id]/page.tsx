@@ -1,33 +1,61 @@
+"use client"
+
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
-import { notFound } from "next/navigation"
 import { Package, Truck, Shield } from "@/lib/icons"
 import Link from "next/link"
 import { AddToCartButton } from "@/components/add-to-cart-button"
-import { prisma } from "@/lib/prisma"
+import { productDB } from "@/lib/local-db"
+import { useEffect, useState } from "react"
+import { useParams } from "next/navigation"
 
-async function getProduct(id: string) {
-  try {
-    const product = await prisma.product.findUnique({
-      where: { id },
-    })
-    return product
-  } catch (error) {
-    console.error("Error fetching product:", error)
-    return null
+export default function ProdutoPage() {
+  const params = useParams()
+  const id = params.id as string
+  const [product, setProduct] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchProduct = () => {
+      const foundProduct = productDB.getById(id)
+      setProduct(foundProduct)
+      setLoading(false)
+    }
+
+    fetchProduct()
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground">Carregando...</p>
+        </main>
+        <Footer />
+      </div>
+    )
   }
-}
-
-export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const product = await getProduct(id)
 
   if (!product) {
-    notFound()
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <p className="text-muted-foreground">Produto não encontrado</p>
+            <Button asChild>
+              <Link href="/produtos">Ver Todos os Produtos</Link>
+            </Button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
   }
 
   return (
@@ -39,29 +67,22 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
             <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
               <Image
-                src={product.imageUrl || "/placeholder.svg"}
+                src={product.image || "/placeholder.svg"}
                 alt={product.name}
                 fill
                 unoptimized
                 className="object-cover"
                 priority
               />
-              {product.isSubscription && (
-                <Badge className="absolute top-4 right-4 bg-secondary text-secondary-foreground">Assinatura</Badge>
-              )}
             </div>
 
             <div className="space-y-6">
               <div>
                 <h1 className="text-3xl md:text-4xl font-bold text-balance mb-2">{product.name}</h1>
                 <div className="flex gap-2 flex-wrap mb-4">
-                  <Badge variant="outline">{product.theme}</Badge>
-                  <Badge variant="outline">{product.ageRange}</Badge>
+                  <Badge variant="outline">{product.category}</Badge>
                 </div>
-                <p className="text-3xl font-bold text-primary">
-                  R$ {product.price.toFixed(2).replace(".", ",")}
-                  {product.isSubscription && <span className="text-lg font-normal text-muted-foreground">/mês</span>}
-                </p>
+                <p className="text-3xl font-bold text-primary">R$ {product.price.toFixed(2).replace(".", ",")}</p>
               </div>
 
               <p className="text-lg text-muted-foreground text-pretty">{product.description}</p>
@@ -71,9 +92,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
                   productId={product.id}
                   productName={product.name}
                   productPrice={product.price}
-                  productImage={product.imageUrl}
-                  productTheme={product.theme}
-                  productAgeRange={product.ageRange}
+                  productImage={product.image}
                 />
                 <Button size="lg" variant="outline" className="w-full bg-transparent" asChild>
                   <Link href="/quiz">Fazer Quiz para Recomendação</Link>
@@ -124,17 +143,6 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
                     desenvolvimento, criatividade e diversão das crianças. Nossos produtos são selecionados por
                     especialistas em desenvolvimento infantil.
                   </p>
-                  {product.isSubscription && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <p className="font-medium mb-2">Como funciona a assinatura:</p>
-                      <ul className="space-y-1 text-sm text-muted-foreground">
-                        <li>• Receba uma caixa surpresa todo mês</li>
-                        <li>• Temas variados e sempre novos</li>
-                        <li>• Cancele quando quiser, sem compromisso</li>
-                        <li>• Frete grátis em todas as entregas</li>
-                      </ul>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>

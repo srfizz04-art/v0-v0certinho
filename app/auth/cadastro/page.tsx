@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
 import { useToast } from "@/hooks/use-toast"
+import { authDB } from "@/lib/local-db"
+import { useAuth } from "@/lib/auth-context"
 
 export default function CadastroPage() {
   const [fullName, setFullName] = useState("")
@@ -22,6 +24,7 @@ export default function CadastroPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
+  const { refreshUser } = useAuth()
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,29 +41,26 @@ export default function CadastroPage() {
     }
 
     try {
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          name: fullName,
-          phone,
-          address,
-        }),
+      const newUser = authDB.register({
+        name: fullName,
+        email,
+        password,
+        phone,
+        address,
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
+      if (!newUser) {
         toast({
           title: "Erro ao criar conta",
-          description: data.error || "Tente novamente",
+          description: "Este email já está cadastrado",
           variant: "destructive",
         })
         setIsLoading(false)
         return
       }
+
+      authDB.setCurrentUser(newUser.id)
+      refreshUser()
 
       toast({
         title: "Conta criada com sucesso!",

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/lib/auth-context"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -18,47 +19,28 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
+  const { login } = useAuth()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        toast({
-          title: "Erro ao fazer login",
-          description: data.error || "Verifique suas credenciais",
-          variant: "destructive",
-        })
-        setIsLoading(false)
-        return
-      }
+      await login(email, password)
 
       toast({
         title: "Login realizado com sucesso!",
-        description: `Bem-vindo, ${data.user.name}`,
+        description: "Bem-vindo de volta",
       })
 
-      // Redirecionar baseado no tipo de usuário
-      if (data.user.isAdmin) {
-        router.push("/admin")
-      } else {
-        router.push("/conta")
-      }
-    } catch (error) {
+      router.push("/conta")
+    } catch (error: any) {
       toast({
         title: "Erro ao fazer login",
-        description: "Ocorreu um erro inesperado",
+        description: error.message || "Verifique suas credenciais",
         variant: "destructive",
       })
+    } finally {
       setIsLoading(false)
     }
   }
