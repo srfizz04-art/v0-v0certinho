@@ -2,7 +2,6 @@
 
 import type React from "react"
 
-import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -11,44 +10,70 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
+import { useToast } from "@/hooks/use-toast"
 
 export default function CadastroPage() {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [repeatPassword, setRepeatPassword] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  const [phone, setPhone] = useState("")
+  const [address, setAddress] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const { toast } = useToast()
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
-    const supabase = createClient()
     setIsLoading(true)
-    setError(null)
 
     if (password !== repeatPassword) {
-      setError("As senhas não coincidem")
+      toast({
+        title: "Erro no cadastro",
+        description: "As senhas não coincidem",
+        variant: "destructive",
+      })
       setIsLoading(false)
       return
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/conta`,
-          data: {
-            full_name: fullName,
-          },
-        },
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          name: fullName,
+          phone,
+          address,
+        }),
       })
-      if (error) throw error
-      router.push("/auth/cadastro-sucesso")
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Ocorreu um erro ao criar a conta")
-    } finally {
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast({
+          title: "Erro ao criar conta",
+          description: data.error || "Tente novamente",
+          variant: "destructive",
+        })
+        setIsLoading(false)
+        return
+      }
+
+      toast({
+        title: "Conta criada com sucesso!",
+        description: "Você já está logado",
+      })
+
+      router.push("/conta")
+    } catch (error) {
+      toast({
+        title: "Erro ao criar conta",
+        description: "Ocorreu um erro inesperado",
+        variant: "destructive",
+      })
       setIsLoading(false)
     }
   }
@@ -93,6 +118,26 @@ export default function CadastroPage() {
                     />
                   </div>
                   <div className="grid gap-2">
+                    <Label htmlFor="phone">Telefone (opcional)</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="(00) 00000-0000"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="address">Endereço (opcional)</Label>
+                    <Input
+                      id="address"
+                      type="text"
+                      placeholder="Rua, número, cidade"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
                     <Label htmlFor="password">Senha</Label>
                     <Input
                       id="password"
@@ -112,7 +157,6 @@ export default function CadastroPage() {
                       onChange={(e) => setRepeatPassword(e.target.value)}
                     />
                   </div>
-                  {error && <p className="text-sm text-destructive">{error}</p>}
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Criando conta..." : "Criar Conta"}
                   </Button>

@@ -5,12 +5,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Minus, Plus, Trash2 } from "@/lib/icons"
-import { createClient } from "@/lib/supabase/client"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { updateCartQuantity, removeFromCart } from "@/lib/cart"
+import { useToast } from "@/hooks/use-toast"
 
 interface CartItemProps {
-  id: string
   productId: string
   name: string
   price: number
@@ -19,34 +18,46 @@ interface CartItemProps {
   theme: string
 }
 
-export function CartItem({ id, productId, name, price, imageUrl, quantity, theme }: CartItemProps) {
-  const router = useRouter()
+export function CartItem({ productId, name, price, imageUrl, quantity, theme }: CartItemProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
 
-  const updateQuantity = async (newQuantity: number) => {
+  const handleUpdateQuantity = async (newQuantity: number) => {
     if (newQuantity < 1) return
     setIsLoading(true)
-    const supabase = createClient()
 
     try {
-      await supabase.from("cart").update({ quantity: newQuantity }).eq("id", id)
-      router.refresh()
+      updateCartQuantity(productId, newQuantity)
+      toast({
+        title: "Quantidade atualizada",
+        description: `${name} - ${newQuantity} ${newQuantity === 1 ? "unidade" : "unidades"}`,
+      })
     } catch (error) {
-      console.error("[v0] Error updating quantity:", error)
+      toast({
+        title: "Erro ao atualizar",
+        description: "Tente novamente",
+        variant: "destructive",
+      })
     } finally {
       setIsLoading(false)
     }
   }
 
-  const removeItem = async () => {
+  const handleRemove = async () => {
     setIsLoading(true)
-    const supabase = createClient()
 
     try {
-      await supabase.from("cart").delete().eq("id", id)
-      router.refresh()
+      removeFromCart(productId)
+      toast({
+        title: "Produto removido",
+        description: `${name} foi removido do carrinho`,
+      })
     } catch (error) {
-      console.error("[v0] Error removing item:", error)
+      toast({
+        title: "Erro ao remover",
+        description: "Tente novamente",
+        variant: "destructive",
+      })
     } finally {
       setIsLoading(false)
     }
@@ -57,7 +68,7 @@ export function CartItem({ id, productId, name, price, imageUrl, quantity, theme
       <CardContent className="p-4">
         <div className="flex gap-4">
           <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-md bg-muted">
-            <Image src={imageUrl || "/placeholder.svg"} alt={name} fill className="object-cover" />
+            <Image src={imageUrl || "/placeholder.svg"} alt={name} fill className="object-cover" unoptimized />
           </div>
 
           <div className="flex-1 space-y-2">
@@ -68,7 +79,7 @@ export function CartItem({ id, productId, name, price, imageUrl, quantity, theme
                   {theme}
                 </Badge>
               </div>
-              <Button variant="ghost" size="icon" onClick={removeItem} disabled={isLoading}>
+              <Button variant="ghost" size="icon" onClick={handleRemove} disabled={isLoading}>
                 <Trash2 className="h-4 w-4 text-destructive" />
                 <span className="sr-only">Remover</span>
               </Button>
@@ -80,7 +91,7 @@ export function CartItem({ id, productId, name, price, imageUrl, quantity, theme
                   variant="outline"
                   size="icon"
                   className="h-8 w-8 bg-transparent"
-                  onClick={() => updateQuantity(quantity - 1)}
+                  onClick={() => handleUpdateQuantity(quantity - 1)}
                   disabled={isLoading || quantity <= 1}
                 >
                   <Minus className="h-3 w-3" />
@@ -90,7 +101,7 @@ export function CartItem({ id, productId, name, price, imageUrl, quantity, theme
                   variant="outline"
                   size="icon"
                   className="h-8 w-8 bg-transparent"
-                  onClick={() => updateQuantity(quantity + 1)}
+                  onClick={() => handleUpdateQuantity(quantity + 1)}
                   disabled={isLoading}
                 >
                   <Plus className="h-3 w-3" />

@@ -10,31 +10,57 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Sparkles } from "@/lib/icons"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const { toast } = useToast()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
-    setTimeout(() => {
-      if (email === "admin@caixinha.com" && password === "admin123") {
-        // Admin login
-        localStorage.setItem("userType", "admin")
-        localStorage.setItem("userEmail", email)
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast({
+          title: "Erro ao fazer login",
+          description: data.error || "Verifique suas credenciais",
+          variant: "destructive",
+        })
+        setIsLoading(false)
+        return
+      }
+
+      toast({
+        title: "Login realizado com sucesso!",
+        description: `Bem-vindo, ${data.user.name}`,
+      })
+
+      // Redirecionar baseado no tipo de usuário
+      if (data.user.isAdmin) {
         router.push("/admin")
       } else {
-        // Regular user login
-        localStorage.setItem("userType", "user")
-        localStorage.setItem("userEmail", email)
         router.push("/conta")
       }
+    } catch (error) {
+      toast({
+        title: "Erro ao fazer login",
+        description: "Ocorreu um erro inesperado",
+        variant: "destructive",
+      })
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
   return (

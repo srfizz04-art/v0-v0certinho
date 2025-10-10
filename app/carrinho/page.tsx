@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+"use client"
+
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { CartItem } from "@/components/cart-item"
@@ -7,28 +7,47 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ShoppingBag } from "@/lib/icons"
+import { useEffect, useState } from "react"
+import { getCart, getCartTotal, type CartItem as CartItemType } from "@/lib/cart"
+import { useAuth } from "@/lib/auth-context"
+import { useRouter } from "next/navigation"
 
-export default async function CarrinhoPage() {
-  const supabase = await createClient()
+export default function CarrinhoPage() {
+  const [cartItems, setCartItems] = useState<CartItemType[]>([])
+  const [total, setTotal] = useState(0)
+  const { user, isLoading } = useAuth()
+  const router = useRouter()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.push("/auth/login")
+      return
+    }
 
-  if (!user) {
-    redirect("/auth/login")
+    const updateCart = () => {
+      setCartItems(getCart())
+      setTotal(getCartTotal())
+    }
+
+    updateCart()
+    window.addEventListener("cartUpdated", updateCart)
+
+    return () => window.removeEventListener("cartUpdated", updateCart)
+  }, [user, isLoading, router])
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 py-12 md:py-16">
+          <div className="container max-w-6xl">
+            <p className="text-center text-muted-foreground">Carregando...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
   }
-
-  const { data: cartItems } = await supabase
-    .from("cart")
-    .select("*, products(*)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-
-  const total =
-    cartItems?.reduce((sum, item) => {
-      return sum + item.products.price * item.quantity
-    }, 0) || 0
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -40,24 +59,15 @@ export default async function CarrinhoPage() {
             <div>
               <h1 className="text-3xl md:text-4xl font-bold text-balance">Carrinho de Compras</h1>
               <p className="text-muted-foreground mt-2">
-                {cartItems?.length || 0} {cartItems?.length === 1 ? "item" : "itens"} no carrinho
+                {cartItems.length} {cartItems.length === 1 ? "item" : "itens"} no carrinho
               </p>
             </div>
 
-            {cartItems && cartItems.length > 0 ? (
+            {cartItems.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-4">
                   {cartItems.map((item) => (
-                    <CartItem
-                      key={item.id}
-                      id={item.id}
-                      productId={item.products.id}
-                      name={item.products.name}
-                      price={item.products.price}
-                      imageUrl={item.products.image_url}
-                      quantity={item.quantity}
-                      theme={item.products.theme}
-                    />
+                    <CartItem key={item.productId} {...item} />
                   ))}
                 </div>
 

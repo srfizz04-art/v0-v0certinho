@@ -6,13 +6,25 @@ import { Button } from "@/components/ui/button"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { Package, Truck, Shield } from "@/lib/icons"
-import { mockProducts } from "@/lib/mock-data"
 import Link from "next/link"
+import { AddToCartButton } from "@/components/add-to-cart-button"
+import { prisma } from "@/lib/prisma"
+
+async function getProduct(id: string) {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id },
+    })
+    return product
+  } catch (error) {
+    console.error("Error fetching product:", error)
+    return null
+  }
+}
 
 export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-
-  const product = mockProducts.find((p) => p.id === id)
+  const product = await getProduct(id)
 
   if (!product) {
     notFound()
@@ -55,9 +67,14 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
               <p className="text-lg text-muted-foreground text-pretty">{product.description}</p>
 
               <div className="space-y-3">
-                <Button size="lg" className="w-full">
-                  {product.isSubscription ? "Assinar Agora" : "Adicionar ao Carrinho"}
-                </Button>
+                <AddToCartButton
+                  productId={product.id}
+                  productName={product.name}
+                  productPrice={product.price}
+                  productImage={product.imageUrl}
+                  productTheme={product.theme}
+                  productAgeRange={product.ageRange}
+                />
                 <Button size="lg" variant="outline" className="w-full bg-transparent" asChild>
                   <Link href="/quiz">Fazer Quiz para Recomendação</Link>
                 </Button>
@@ -69,7 +86,9 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
                     <Package className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-medium">Estoque Disponível</p>
+                    <p className="font-medium">
+                      {product.stock > 0 ? `${product.stock} unidades disponíveis` : "Estoque Disponível"}
+                    </p>
                     <p className="text-sm text-muted-foreground">Pronto para envio</p>
                   </div>
                 </div>

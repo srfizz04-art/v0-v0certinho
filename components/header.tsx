@@ -4,15 +4,10 @@ import Link from "next/link"
 import { ShoppingCart, User, Settings } from "@/lib/icons"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
-import { useEffect, useState } from "react"
+import { useAuth } from "@/lib/auth-context"
 
 export function Header() {
-  const [isAdmin, setIsAdmin] = useState(false)
-
-  useEffect(() => {
-    const userType = localStorage.getItem("userType")
-    setIsAdmin(userType === "admin")
-  }, [])
+  const { user, isLoading } = useAuth()
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -58,20 +53,33 @@ export function Header() {
             </Link>
           </Button>
 
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/auth/login">
-              <User className="h-5 w-5" />
-              <span className="sr-only">Entrar</span>
-            </Link>
-          </Button>
+          {!isLoading && (
+            <>
+              {user ? (
+                <Button variant="ghost" size="icon" asChild>
+                  <Link href="/conta">
+                    <User className="h-5 w-5" />
+                    <span className="sr-only">Minha Conta</span>
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="ghost" size="icon" asChild>
+                  <Link href="/auth/login">
+                    <User className="h-5 w-5" />
+                    <span className="sr-only">Entrar</span>
+                  </Link>
+                </Button>
+              )}
 
-          {isAdmin && (
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/admin">
-                <Settings className="h-5 w-5" />
-                <span className="sr-only">Admin</span>
-              </Link>
-            </Button>
+              {user?.isAdmin && (
+                <Button variant="ghost" size="icon" asChild>
+                  <Link href="/admin">
+                    <Settings className="h-5 w-5" />
+                    <span className="sr-only">Admin</span>
+                  </Link>
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>
