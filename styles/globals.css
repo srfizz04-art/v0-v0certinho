@@ -117,9 +117,23 @@
 
 @layer base {
   * {
-    @apply border-input outline-ring/50;
+    /* Removed invalid border-input class that was causing errors */
+    @apply outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    /* Slightly increased font size for better readability */
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  /* Improved typography for text elements only, not affecting icons */
+  p,
+  li,
+  td,
+  th,
+  label,
+  span {
+    font-size: 1.0625rem; /* 17px */
+    line-height: 1.6;
   }
 }
