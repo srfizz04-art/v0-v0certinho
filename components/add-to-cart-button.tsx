@@ -1,10 +1,11 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { ShoppingCart } from "@/lib/icons"
+import { getCurrentUser, addToCart } from "@/lib/local-storage"
+import { useToast } from "@/hooks/use-toast"
 
 interface AddToCartButtonProps {
   productId: string
@@ -14,50 +15,32 @@ interface AddToCartButtonProps {
 export function AddToCartButton({ productId, productName }: AddToCartButtonProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
 
   const handleAddToCart = async () => {
     setIsLoading(true)
-    const supabase = createClient()
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = getCurrentUser()
 
     if (!user) {
+      toast({
+        title: "Faça login para continuar",
+        description: "Você precisa estar logado para adicionar itens ao carrinho.",
+        variant: "destructive",
+      })
       router.push("/auth/login")
       return
     }
 
-    try {
-      // Check if item already exists in cart
-      const { data: existingItem } = await supabase
-        .from("cart")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("product_id", productId)
-        .single()
+    addToCart(user.id, productId)
 
-      if (existingItem) {
-        // Update quantity
-        await supabase
-          .from("cart")
-          .update({ quantity: existingItem.quantity + 1 })
-          .eq("id", existingItem.id)
-      } else {
-        // Insert new item
-        await supabase.from("cart").insert({
-          user_id: user.id,
-          product_id: productId,
-          quantity: 1,
-        })
-      }
+    toast({
+      title: "Produto adicionado!",
+      description: `${productName} foi adicionado ao seu carrinho.`,
+    })
 
-      router.push("/carrinho")
-    } catch (error) {
-      console.error("[v0] Error adding to cart:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    setIsLoading(false)
+    router.push("/carrinho")
   }
 
   return (

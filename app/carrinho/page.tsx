@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+"use client"
+
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { CartItem } from "@/components/cart-item"
@@ -7,28 +7,90 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ShoppingBag } from "@/lib/icons"
+import { useEffect, useState } from "react"
+import { getCurrentUser, getCart } from "@/lib/local-storage"
+import { getProducts, type Product } from "@/lib/mock-data"
+import { useRouter } from "next/navigation"
+import { useToast } from "@/hooks/use-toast"
 
-export default async function CarrinhoPage() {
-  const supabase = await createClient()
+interface CartItemWithProduct {
+  id: string
+  product_id: string
+  quantity: number
+  product: Product
+}
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+export default function CarrinhoPage() {
+  const [cartItems, setCartItems] = useState<CartItemWithProduct[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
+  const { toast } = useToast()
 
-  if (!user) {
-    redirect("/auth/login")
+  useEffect(() => {
+    const user = getCurrentUser()
+
+    if (!user) {
+      toast({
+        title: "Faça login para continuar",
+        description: "Você precisa estar logado para acessar o carrinho.",
+        variant: "destructive",
+      })
+      router.push("/auth/login")
+      return
+    }
+
+    const cart = getCart(user.id)
+    const products = getProducts()
+
+    const itemsWithProducts = cart
+      .map((item) => ({
+        id: item.id,
+        product_id: item.product_id,
+        quantity: item.quantity,
+        product: products.find((p) => p.id === item.product_id)!,
+      }))
+      .filter((item) => item.product)
+
+    setCartItems(itemsWithProducts)
+    setIsLoading(false)
+  }, [router, toast])
+
+  const refreshCart = () => {
+    const user = getCurrentUser()
+    if (!user) return
+
+    const cart = getCart(user.id)
+    const products = getProducts()
+
+    const itemsWithProducts = cart
+      .map((item) => ({
+        id: item.id,
+        product_id: item.product_id,
+        quantity: item.quantity,
+        product: products.find((p) => p.id === item.product_id)!,
+      }))
+      .filter((item) => item.product)
+
+    setCartItems(itemsWithProducts)
   }
 
-  const { data: cartItems } = await supabase
-    .from("cart")
-    .select("*, products(*)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
+  const total = cartItems.reduce((sum, item) => {
+    return sum + item.product.price * item.quantity
+  }, 0)
 
-  const total =
-    cartItems?.reduce((sum, item) => {
-      return sum + item.products.price * item.quantity
-    }, 0) || 0
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 py-12 md:py-16">
+          <div className="container max-w-6xl">
+            <p className="text-center">Carregando...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -40,23 +102,24 @@ export default async function CarrinhoPage() {
             <div>
               <h1 className="text-3xl md:text-4xl font-bold text-balance">Carrinho de Compras</h1>
               <p className="text-muted-foreground mt-2">
-                {cartItems?.length || 0} {cartItems?.length === 1 ? "item" : "itens"} no carrinho
+                {cartItems.length} {cartItems.length === 1 ? "item" : "itens"} no carrinho
               </p>
             </div>
 
-            {cartItems && cartItems.length > 0 ? (
+            {cartItems.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-4">
                   {cartItems.map((item) => (
                     <CartItem
                       key={item.id}
                       id={item.id}
-                      productId={item.products.id}
-                      name={item.products.name}
-                      price={item.products.price}
-                      imageUrl={item.products.image_url}
+                      productId={item.product.id}
+                      name={item.product.name}
+                      price={item.product.price}
+                      imageUrl={item.product.image_url}
                       quantity={item.quantity}
-                      theme={item.products.theme}
+                      theme={item.product.theme}
+                      onUpdate={refreshCart}
                     />
                   ))}
                 </div>

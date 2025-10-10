@@ -1,38 +1,46 @@
-import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+"use client"
+
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { User, Package, CreditCard, Settings } from "@/lib/icons"
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { getCurrentUser } from "@/lib/local-storage"
+import { useRouter } from "next/navigation"
+import { LogoutButton } from "@/components/logout-button"
 
-export default async function ContaPage() {
-  const supabase = await createClient()
+export default function ContaPage() {
+  const [user, setUser] = useState<any>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
+  useEffect(() => {
+    const currentUser = getCurrentUser()
 
-  if (error || !user) {
-    redirect("/auth/login")
+    if (!currentUser) {
+      router.push("/auth/login")
+      return
+    }
+
+    setUser(currentUser)
+    setIsLoading(false)
+  }, [router])
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 py-12 md:py-16">
+          <div className="container max-w-6xl">
+            <p className="text-center">Carregando...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
   }
-
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single()
-
-  const { data: orders } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(5)
-
-  const { data: subscriptions } = await supabase
-    .from("subscriptions")
-    .select("*, products(*)")
-    .eq("user_id", user.id)
-    .eq("status", "active")
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -41,9 +49,12 @@ export default async function ContaPage() {
       <main className="flex-1 py-12 md:py-16">
         <div className="container max-w-6xl">
           <div className="space-y-8">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-bold text-balance">Minha Conta</h1>
-              <p className="text-muted-foreground mt-2">Gerencie suas informações e pedidos</p>
+            <div className="flex justify-between items-start">
+              <div>
+                <h1 className="text-3xl md:text-4xl font-bold text-balance">Minha Conta</h1>
+                <p className="text-muted-foreground mt-2">Gerencie suas informações e pedidos</p>
+              </div>
+              <LogoutButton />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -57,7 +68,8 @@ export default async function ContaPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground mb-3">{profile?.full_name || "Sem nome"}</p>
+                  <p className="text-sm text-muted-foreground mb-3">{user?.full_name || "Usuário"}</p>
+                  <p className="text-xs text-muted-foreground mb-3">{user?.email}</p>
                   <Button variant="outline" size="sm" asChild className="w-full bg-transparent">
                     <Link href="/conta/perfil">Editar Perfil</Link>
                   </Button>
@@ -74,7 +86,7 @@ export default async function ContaPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground mb-3">{orders?.length || 0} pedidos</p>
+                  <p className="text-sm text-muted-foreground mb-3">0 pedidos</p>
                   <Button variant="outline" size="sm" asChild className="w-full bg-transparent">
                     <Link href="/conta/pedidos">Ver Pedidos</Link>
                   </Button>
@@ -91,7 +103,7 @@ export default async function ContaPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground mb-3">{subscriptions?.length || 0} ativas</p>
+                  <p className="text-sm text-muted-foreground mb-3">0 ativas</p>
                   <Button variant="outline" size="sm" asChild className="w-full bg-transparent">
                     <Link href="/conta/assinaturas">Gerenciar</Link>
                   </Button>
@@ -116,32 +128,17 @@ export default async function ContaPage() {
               </Card>
             </div>
 
-            {orders && orders.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pedidos Recentes</CardTitle>
-                  <CardDescription>Seus últimos pedidos</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {orders.map((order) => (
-                      <div key={order.id} className="flex items-center justify-between border-b pb-4 last:border-0">
-                        <div>
-                          <p className="font-medium">Pedido #{order.id.slice(0, 8)}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(order.created_at).toLocaleDateString("pt-BR")}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-medium">R$ {order.total_amount.toFixed(2).replace(".", ",")}</p>
-                          <p className="text-sm text-muted-foreground capitalize">{order.status}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+            <Card>
+              <CardHeader>
+                <CardTitle>Bem-vindo de volta!</CardTitle>
+                <CardDescription>Explore nossos produtos e faça seus pedidos</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild size="lg">
+                  <Link href="/produtos">Ver Produtos</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </main>

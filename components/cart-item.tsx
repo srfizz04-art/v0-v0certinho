@@ -5,9 +5,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Minus, Plus, Trash2 } from "@/lib/icons"
-import { createClient } from "@/lib/supabase/client"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { getCurrentUser, updateCartQuantity, removeFromCart } from "@/lib/local-storage"
+import { useToast } from "@/hooks/use-toast"
 
 interface CartItemProps {
   id: string
@@ -17,39 +17,46 @@ interface CartItemProps {
   imageUrl: string
   quantity: number
   theme: string
+  onUpdate: () => void
 }
 
-export function CartItem({ id, productId, name, price, imageUrl, quantity, theme }: CartItemProps) {
-  const router = useRouter()
+export function CartItem({ id, productId, name, price, imageUrl, quantity, theme, onUpdate }: CartItemProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
 
   const updateQuantity = async (newQuantity: number) => {
     if (newQuantity < 1) return
     setIsLoading(true)
-    const supabase = createClient()
 
-    try {
-      await supabase.from("cart").update({ quantity: newQuantity }).eq("id", id)
-      router.refresh()
-    } catch (error) {
-      console.error("[v0] Error updating quantity:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const user = getCurrentUser()
+    if (!user) return
+
+    updateCartQuantity(user.id, id, newQuantity)
+
+    toast({
+      title: "Quantidade atualizada",
+      description: `${name} - ${newQuantity} ${newQuantity === 1 ? "unidade" : "unidades"}`,
+    })
+
+    onUpdate()
+    setIsLoading(false)
   }
 
   const removeItem = async () => {
     setIsLoading(true)
-    const supabase = createClient()
 
-    try {
-      await supabase.from("cart").delete().eq("id", id)
-      router.refresh()
-    } catch (error) {
-      console.error("[v0] Error removing item:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const user = getCurrentUser()
+    if (!user) return
+
+    removeFromCart(user.id, id)
+
+    toast({
+      title: "Item removido",
+      description: `${name} foi removido do carrinho.`,
+    })
+
+    onUpdate()
+    setIsLoading(false)
   }
 
   return (
