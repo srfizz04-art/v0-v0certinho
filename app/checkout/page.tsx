@@ -1,49 +1,30 @@
-"use client"
-
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { CheckoutForm } from "@/components/checkout-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useEffect, useState } from "react"
-import { getCart, getCartTotal, type CartItem } from "@/lib/cart"
-import { useAuth } from "@/lib/auth-context"
-import { useRouter } from "next/navigation"
 
-export default function CheckoutPage() {
-  const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [total, setTotal] = useState(0)
-  const { user, isLoading } = useAuth()
-  const router = useRouter()
+export default async function CheckoutPage() {
+  const supabase = await createClient()
 
-  useEffect(() => {
-    if (!isLoading && !user) {
-      router.push("/auth/login")
-      return
-    }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-    const items = getCart()
-    if (items.length === 0) {
-      router.push("/carrinho")
-      return
-    }
-
-    setCartItems(items)
-    setTotal(getCartTotal())
-  }, [user, isLoading, router])
-
-  if (isLoading || !user) {
-    return (
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1 py-12 md:py-16">
-          <div className="container max-w-6xl">
-            <p className="text-center text-muted-foreground">Carregando...</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
+  if (!user) {
+    redirect("/auth/login")
   }
+
+  const { data: cartItems } = await supabase.from("cart").select("*, products(*)").eq("user_id", user.id)
+
+  if (!cartItems || cartItems.length === 0) {
+    redirect("/carrinho")
+  }
+
+  const total = cartItems.reduce((sum, item) => sum + item.products.price * item.quantity, 0)
+
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -59,7 +40,7 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
-                <CheckoutForm cartItems={cartItems} total={total} userEmail={user.email} />
+                <CheckoutForm userId={user.id} cartItems={cartItems} total={total} userEmail={user.email || ""} />
               </div>
 
               <div className="lg:col-span-1">
@@ -70,11 +51,11 @@ export default function CheckoutPage() {
                   <CardContent className="space-y-4">
                     <div className="space-y-3">
                       {cartItems.map((item) => (
-                        <div key={item.productId} className="flex justify-between text-sm">
+                        <div key={item.id} className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            {item.name} x{item.quantity}
+                            {item.products.name} x{item.quantity}
                           </span>
-                          <span>R$ {(item.price * item.quantity).toFixed(2).replace(".", ",")}</span>
+                          <span>R$ {(item.products.price * item.quantity).toFixed(2).replace(".", ",")}</span>
                         </div>
                       ))}
                     </div>

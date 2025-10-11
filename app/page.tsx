@@ -1,9 +1,73 @@
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
+import { ProductCard } from "@/components/product-card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import Image from "next/image"
 import { Sparkles, Gift, Heart, Star } from "@/lib/icons"
+
+const mockProducts = [
+  {
+    id: "1",
+    name: "Caixinha Dinossauros",
+    description: "Explore o mundo pré-histórico com dinossauros incríveis e atividades educativas",
+    price: 89.9,
+    image_url: "/dinosaur-toys-box.jpg",
+    theme: "Dinossauros",
+    age_range: "3-8 anos",
+    is_subscription: false,
+  },
+  {
+    id: "2",
+    name: "Caixinha Espaço",
+    description: "Viaje pelo universo com planetas, foguetes e astronautas",
+    price: 89.9,
+    image_url: "/space-toys-kids.jpg",
+    theme: "Espaço",
+    age_range: "4-10 anos",
+    is_subscription: false,
+  },
+  {
+    id: "3",
+    name: "Caixinha Fazenda",
+    description: "Conheça os animais da fazenda e aprenda sobre a vida no campo",
+    price: 79.9,
+    image_url: "/farm-animals-toys.jpg",
+    theme: "Fazenda",
+    age_range: "2-6 anos",
+    is_subscription: false,
+  },
+  {
+    id: "4",
+    name: "Caixinha Princesas",
+    description: "Entre no mundo mágico das princesas com acessórios e atividades encantadoras",
+    price: 89.9,
+    image_url: "/princess-toys-box.jpg",
+    theme: "Princesas",
+    age_range: "3-8 anos",
+    is_subscription: false,
+  },
+  {
+    id: "5",
+    name: "Caixinha Super-Heróis",
+    description: "Aventuras emocionantes com seus super-heróis favoritos",
+    price: 89.9,
+    image_url: "/superhero-toys-kids.jpg",
+    theme: "Super-Heróis",
+    age_range: "4-10 anos",
+    is_subscription: false,
+  },
+  {
+    id: "6",
+    name: "Caixinha Fundo do Mar",
+    description: "Mergulhe nas profundezas do oceano e descubra criaturas marinhas",
+    price: 84.9,
+    image_url: "/ocean-sea-toys.jpg",
+    theme: "Oceano",
+    age_range: "3-8 anos",
+    is_subscription: false,
+  },
+]
 
 export default function HomePage() {
   return (
@@ -126,9 +190,24 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="text-center py-12">
-              <p className="text-muted-foreground mb-6">Veja todos os nossos produtos disponíveis</p>
-              <Button size="lg" variant="default" asChild>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+              {mockProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  name={product.name}
+                  description={product.description}
+                  price={product.price}
+                  imageUrl={product.image_url}
+                  theme={product.theme}
+                  ageRange={product.age_range}
+                  isSubscription={product.is_subscription}
+                />
+              ))}
+            </div>
+
+            <div className="text-center mt-12">
+              <Button size="lg" variant="outline" asChild>
                 <Link href="/produtos">Ver Todos os Produtos</Link>
               </Button>
             </div>

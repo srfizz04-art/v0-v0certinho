@@ -5,59 +5,62 @@ import { Footer } from "@/components/footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { Package, ShoppingCart, Users, DollarSign } from "@/lib/icons"
+import { Package, ShoppingCart, Users, TrendingUp, DollarSign } from "@/lib/icons"
 import { useEffect, useState } from "react"
-import { useAuth } from "@/lib/auth-context"
-import { useRouter } from "next/navigation"
+import { getProducts } from "@/lib/mock-data"
 
 export default function AdminPage() {
-  const { user, isLoading } = useAuth()
-  const router = useRouter()
-  const [dashboardData, setDashboardData] = useState<any>(null)
-  const [isLoadingData, setIsLoadingData] = useState(true)
+  const [isAuthorized, setIsAuthorized] = useState(false)
+  const [stats, setStats] = useState({
+    productsCount: 0,
+    ordersCount: 42,
+    usersCount: 128,
+    monthlyRevenue: 15847.5,
+  })
 
   useEffect(() => {
-    if (!isLoading && (!user || !user.isAdmin)) {
-      router.push("/auth/login")
+    // Check if user is admin
+    const userType = localStorage.getItem("userType")
+    if (userType !== "admin") {
+      window.location.href = "/auth/login"
       return
     }
+    setIsAuthorized(true)
 
-    if (user?.isAdmin) {
-      fetchDashboardData()
-    }
-  }, [user, isLoading, router])
+    const products = getProducts()
+    setStats((prev) => ({ ...prev, productsCount: products.length }))
+  }, [])
 
-  const fetchDashboardData = async () => {
-    try {
-      const response = await fetch("/api/admin/dashboard")
-      if (response.ok) {
-        const data = await response.json()
-        setDashboardData(data)
-      }
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error)
-    } finally {
-      setIsLoadingData(false)
-    }
-  }
-
-  if (isLoading || isLoadingData || !user?.isAdmin) {
+  if (!isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">Carregando...</p>
+        <p className="text-muted-foreground">Verificando permissões...</p>
       </div>
     )
   }
 
-  const stats = dashboardData?.stats || {
-    totalProducts: 0,
-    totalOrders: 0,
-    totalUsers: 0,
-    pendingOrders: 0,
-    totalRevenue: 0,
-  }
+  const salesData = [
+    { month: "Jan", value: 12500 },
+    { month: "Fev", value: 14200 },
+    { month: "Mar", value: 13800 },
+    { month: "Abr", value: 15100 },
+    { month: "Mai", value: 16400 },
+    { month: "Jun", value: 15847 },
+  ]
 
-  const recentOrders = dashboardData?.recentOrders || []
+  const topProducts = [
+    { name: "Caixinha Dinossauros", sales: 45 },
+    { name: "Caixinha Espaço", sales: 38 },
+    { name: "Caixinha Princesas", sales: 32 },
+    { name: "Caixinha Super-Heróis", sales: 28 },
+  ]
+
+  const recentOrders = [
+    { id: "#1234", customer: "Maria Silva", value: 89.9, status: "Entregue" },
+    { id: "#1235", customer: "João Santos", value: 79.9, status: "Em trânsito" },
+    { id: "#1236", customer: "Ana Costa", value: 89.9, status: "Processando" },
+    { id: "#1237", customer: "Pedro Lima", value: 84.9, status: "Entregue" },
+  ]
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -82,7 +85,7 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.totalProducts}</div>
+                  <div className="text-3xl font-bold">{stats.productsCount}</div>
                   <p className="text-xs text-muted-foreground mt-2">Produtos ativos</p>
                 </CardContent>
               </Card>
@@ -97,8 +100,8 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.totalOrders}</div>
-                  <p className="text-xs text-yellow-600 mt-2">{stats.pendingOrders} pendentes</p>
+                  <div className="text-3xl font-bold">{stats.ordersCount}</div>
+                  <p className="text-xs text-green-600 mt-2">+12% vs mês anterior</p>
                 </CardContent>
               </Card>
 
@@ -112,23 +115,84 @@ export default function AdminPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stats.totalUsers}</div>
-                  <p className="text-xs text-muted-foreground mt-2">Usuários cadastrados</p>
+                  <div className="text-3xl font-bold">{stats.usersCount}</div>
+                  <p className="text-xs text-green-600 mt-2">+8% vs mês anterior</p>
                 </CardContent>
               </Card>
 
               <Card className="border-l-4 border-l-green-500">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Receita Total</CardTitle>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Receita (30d)</CardTitle>
                     <div className="h-10 w-10 rounded-full bg-green-500/10 flex items-center justify-center">
                       <DollarSign className="h-5 w-5 text-green-600" />
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">R$ {stats.totalRevenue.toFixed(2).replace(".", ",")}</div>
-                  <p className="text-xs text-muted-foreground mt-2">Pedidos pagos/entregues</p>
+                  <div className="text-3xl font-bold">R$ {stats.monthlyRevenue.toFixed(2).replace(".", ",")}</div>
+                  <p className="text-xs text-green-600 mt-2">+15% vs mês anterior</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Vendas dos Últimos 6 Meses
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {salesData.map((item, index) => (
+                      <div key={index} className="flex items-center gap-4">
+                        <div className="w-12 text-sm font-medium text-muted-foreground">{item.month}</div>
+                        <div className="flex-1">
+                          <div className="h-8 bg-muted rounded-md overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-primary to-secondary transition-all"
+                              style={{ width: `${(item.value / 20000) * 100}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="w-24 text-sm font-semibold text-right">
+                          R$ {item.value.toLocaleString("pt-BR")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Package className="h-5 w-5" />
+                    Produtos Mais Vendidos
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {topProducts.map((product, index) => (
+                      <div key={index} className="flex items-center gap-4">
+                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium">{product.name}</p>
+                          <div className="mt-1 h-2 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-accent to-primary"
+                              style={{ width: `${(product.sales / 50) * 100}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="text-sm font-semibold">{product.sales} vendas</div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -141,58 +205,40 @@ export default function AdminPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {recentOrders.length > 0 ? (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Pedido</th>
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Cliente</th>
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Itens</th>
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Valor</th>
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
-                          <th className="text-left py-3 px-4 font-semibold text-sm">Data</th>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-3 px-4 font-semibold text-sm">Pedido</th>
+                        <th className="text-left py-3 px-4 font-semibold text-sm">Cliente</th>
+                        <th className="text-left py-3 px-4 font-semibold text-sm">Valor</th>
+                        <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentOrders.map((order, index) => (
+                        <tr key={index} className="border-b last:border-0 hover:bg-muted/50">
+                          <td className="py-3 px-4 font-medium">{order.id}</td>
+                          <td className="py-3 px-4">{order.customer}</td>
+                          <td className="py-3 px-4">R$ {order.value.toFixed(2).replace(".", ",")}</td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                order.status === "Entregue"
+                                  ? "bg-green-100 text-green-800"
+                                  : order.status === "Em trânsito"
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-yellow-100 text-yellow-800"
+                              }`}
+                            >
+                              {order.status}
+                            </span>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {recentOrders.map((order: any) => (
-                          <tr key={order.id} className="border-b last:border-0 hover:bg-muted/50">
-                            <td className="py-3 px-4 font-medium">#{order.id.slice(0, 8)}</td>
-                            <td className="py-3 px-4">{order.user.name}</td>
-                            <td className="py-3 px-4">{order.orderItems.length} itens</td>
-                            <td className="py-3 px-4">R$ {order.total.toFixed(2).replace(".", ",")}</td>
-                            <td className="py-3 px-4">
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                  order.status === "delivered"
-                                    ? "bg-green-100 text-green-800"
-                                    : order.status === "shipped"
-                                      ? "bg-blue-100 text-blue-800"
-                                      : order.status === "paid"
-                                        ? "bg-purple-100 text-purple-800"
-                                        : "bg-yellow-100 text-yellow-800"
-                                }`}
-                              >
-                                {order.status === "pending"
-                                  ? "Pendente"
-                                  : order.status === "paid"
-                                    ? "Pago"
-                                    : order.status === "shipped"
-                                      ? "Enviado"
-                                      : "Entregue"}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 text-sm text-muted-foreground">
-                              {new Date(order.createdAt).toLocaleDateString("pt-BR")}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="text-center text-muted-foreground py-8">Nenhum pedido encontrado</p>
-                )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </CardContent>
             </Card>
 

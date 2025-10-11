@@ -4,37 +4,13 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { ProductCard } from "@/components/product-card"
 import { useEffect, useState } from "react"
-
-interface Product {
-  id: string
-  name: string
-  description: string
-  price: number
-  imageUrl: string
-  theme: string
-  ageRange: string
-  isSubscription: boolean
-  stock: number
-}
+import { getProducts, type Product } from "@/lib/mock-data"
 
 export default function ProdutosPage() {
   const [products, setProducts] = useState<Product[]>([])
-  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch("/api/products")
-        const data = await response.json()
-        setProducts(data.products || [])
-      } catch (error) {
-        console.error("Error fetching products:", error)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchProducts()
+    setProducts(getProducts())
   }, [])
 
   return (
@@ -51,11 +27,7 @@ export default function ProdutosPage() {
               </p>
             </div>
 
-            {isLoading ? (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Carregando produtos...</p>
-              </div>
-            ) : products && products.length > 0 ? (
+            {products && products.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
                 {products.map((product) => (
                   <ProductCard
@@ -64,10 +36,10 @@ export default function ProdutosPage() {
                     name={product.name}
                     description={product.description}
                     price={product.price}
-                    imageUrl={product.imageUrl}
+                    imageUrl={product.image_url}
                     theme={product.theme}
-                    ageRange={product.ageRange}
-                    isSubscription={product.isSubscription}
+                    ageRange={product.age_range}
+                    isSubscription={product.is_subscription}
                   />
                 ))}
               </div>
